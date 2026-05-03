@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Checkbox Gallery</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #090a11;
+        --panel: rgba(255, 255, 255, 0.06);
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #f5f7ff;
+        --muted: rgba(245, 247, 255, 0.72);
+        --accent: #5ac8fa;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        background:
+          radial-gradient(
+            circle at top,
+            rgba(90, 200, 250, 0.14),
+            transparent 38%
+          ),
+          linear-gradient(180deg, #08090d 0%, #020204 100%);
+        color: var(--text);
+      }
+
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 36px 24px 44px;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: clamp(2rem, 3vw, 3.2rem);
+        letter-spacing: -0.04em;
+      }
+
+      p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      #container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+        gap: 18px;
+        padding: 24px;
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        background: var(--panel);
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.32);
+      }
+
+      input[type="checkbox"] {
+        appearance: none;
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        transition:
+          transform 0.2s ease,
+          background 0.2s ease,
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+          0 10px 18px rgba(0, 0, 0, 0.14);
+      }
+
+      input[type="checkbox"]:hover {
+        transform: translateY(-1px);
+        border-color: rgba(90, 200, 250, 0.7);
+      }
+
+      input[type="checkbox"]:checked {
+        background: linear-gradient(
+          135deg,
+          rgba(90, 200, 250, 0.95),
+          rgba(91, 185, 255, 0.7)
+        );
+        border-color: rgba(90, 200, 250, 0.8);
+        box-shadow:
+          0 0 0 4px rgba(90, 200, 250, 0.12),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Checkbox Gallery</h1>
+        <p>
+          Click any of the boxes below to toggle them. This page uses the same
+          JavaScript logic, but now with a cleaner visual design.
+        </p>
+      </header>
+
+      <div id="container"></div>
+    </main>
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script>
+      const container = document.getElementById("container");
+      const CHECKBOX_COUNT = 5;
+      const socket = io();
+
+      socket.on("server:checkbox:change", (data) => {
+        console.log("socket server event", data);
+        const { index, checked } = data;
+
+        const input = document.getElementById(`checkbox-${index}`);
+        if (input) {
+          input.checked = checked;
+        }
+      });
+
+      window.addEventListener("load", async () => {
+        const response = await fetch("/checkbox", { method: "GET" });
+        const data = await response.json();
+
+        if (data && data.checkbox) {
+          data.checkbox.forEach((serverChecked, index) => {
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.id = `checkbox-${index}`;
+            input.checked = serverChecked;
+            input.addEventListener("change", (event) => {
+              const checked = event.target.checked;
+              console.log(`operation done on ${index} checked: ${checked}`);
+
+              socket.emit("client:checkbox:change", { index, checked });
+            });
+            container.appendChild(input);
+          });
+        }
+      });
+      new Array(CHECKBOX_COUNT).fill(false).forEach((_, index) => {});
+    </script>
+  </body>
+</html>
